@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Trophy Tracker</string>
+    <string name="widget_label">Trophy progress</string>
+    <string name="widget_description">Your trophy level, counts and current game at a glance</string>
+    <string name="widget_empty">Open Trophy Tracker to sign in</string>
+    <string name="widget_level_placeholder">Level –</string>
+    <string name="refresh">Refresh</string>
+    <string name="grade_platinum">Platinum</string>
+    <string name="grade_gold">Gold</string>
+    <string name="grade_silver">Silver</string>
+    <string name="grade_bronze">Bronze</string>
+</resources>

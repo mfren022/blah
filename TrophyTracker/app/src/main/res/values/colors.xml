@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="launcher_background">#0B1020</color>
+    <color name="window_background">#F4F6FA</color>
+    <color name="widget_bg">#F0141B2B</color>
+    <color name="widget_text">#EFEFEF</color>
+    <color name="widget_text_secondary">#A3ABBA</color>
+    <color name="grade_platinum">#9B8CF2</color>
+    <color name="grade_gold">#D28E05</color>
+    <color name="grade_silver">#3FA6CF</color>
+    <color name="grade_bronze">#C46536</color>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Trophy cup on a 108dp canvas, kept inside the 66dp adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#D28E05"
+        android:strokeWidth="4"
+        android:pathData="M39,38 C28,38 28,54 41,56 M69,38 C80,38 80,54 67,56" />
+    <path
+        android:fillColor="#F2B526"
+        android:pathData="M37,32 L71,32 L71,44 C71,56 63,64 54,64 C45,64 37,56 37,44 Z" />
+    <path
+        android:fillColor="#FFE08A"
+        android:pathData="M43,36 L48,36 L48,46 C48,51 50,55 53,58 C47,57 43,52 43,46 Z" />
+    <path
+        android:fillColor="#D28E05"
+        android:pathData="M50,63 L58,63 L58,71 L50,71 Z M42,71 L66,71 C68,71 69,72 69,74 L69,77 L39,77 L39,74 C39,72 40,71 42,71 Z" />
+</vector>

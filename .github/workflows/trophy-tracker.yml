@@ -1,0 +1,62 @@
+name: Trophy Tracker
+
+on:
+  push:
+    branches: ['**']
+    tags: ['trophy-tracker-v*']
+    paths:
+      - 'TrophyTracker/**'
+      - '.github/workflows/trophy-tracker.yml'
+  pull_request:
+    paths:
+      - 'TrophyTracker/**'
+      - '.github/workflows/trophy-tracker.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+defaults:
+  run:
+    working-directory: TrophyTracker
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Test and build release APK
+        run: ./gradlew --stacktrace :app:testDebugUnitTest :app:assembleRelease
+
+      - name: Name the APK
+        id: apk
+        run: |
+          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          cp app/build/outputs/apk/release/app-release.apk "TrophyTracker-$version.apk"
+          echo "file=TrophyTracker/TrophyTracker-$version.apk" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TrophyTracker-apk
+          path: ${{ steps.apk.outputs.file }}
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: TrophyTracker/app/build/reports/
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/trophy-tracker-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.apk.outputs.file }}
