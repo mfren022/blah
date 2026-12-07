@@ -64,8 +64,7 @@
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:contentDescription="@string/grade_platinum"
-            android:src="@drawable/ic_trophy"
-            android:tint="@color/grade_platinum" />
+            android:src="@drawable/ic_grade_platinum" />
 
         <TextView
             android:id="@+id/widget_platinum"
@@ -81,8 +80,7 @@
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:contentDescription="@string/grade_gold"
-            android:src="@drawable/ic_trophy"
-            android:tint="@color/grade_gold" />
+            android:src="@drawable/ic_grade_gold" />
 
         <TextView
             android:id="@+id/widget_gold"
@@ -98,8 +96,7 @@
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:contentDescription="@string/grade_silver"
-            android:src="@drawable/ic_trophy"
-            android:tint="@color/grade_silver" />
+            android:src="@drawable/ic_grade_silver" />
 
         <TextView
             android:id="@+id/widget_silver"
@@ -115,8 +112,7 @@
             android:layout_width="16dp"
             android:layout_height="16dp"
             android:contentDescription="@string/grade_bronze"
-            android:src="@drawable/ic_trophy"
-            android:tint="@color/grade_bronze" />
+            android:src="@drawable/ic_grade_bronze" />
 
         <TextView
             android:id="@+id/widget_bronze"

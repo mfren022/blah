@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,13 +40,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.trophytracker.app.data.model.Grade
 import com.trophytracker.app.data.model.TrophyItem
 import com.trophytracker.app.ui.theme.LocalViz
 import java.net.URLEncoder
@@ -90,7 +97,7 @@ fun TrophyIcon(item: TrophyItem, size: Dp = 44.dp, concealed: Boolean = false) {
                     modifier = Modifier.fillMaxSize().alpha(if (item.state.earned) 1f else 0.45f),
                 )
             } else {
-                TrophyGlyph(item.grade, size = size * 0.55f, dimmed = !item.state.earned)
+                GradeIcon(item.grade, size = size * 0.62f, earned = item.state.earned)
             }
         }
         if (item.def?.iconUrl != null && !concealed) {
@@ -102,9 +109,57 @@ fun TrophyIcon(item: TrophyItem, size: Dp = 44.dp, concealed: Boolean = false) {
                     .background(viz.surface)
                     .padding(2.dp),
                 contentAlignment = Alignment.Center,
-            ) { TrophyGlyph(item.grade, size = 13.dp) }
+            ) { GradeIcon(item.grade, size = 14.dp) }
         }
     }
+}
+
+/**
+ * The layout every trophy list row shares:
+ * - the grade icon on the left, in colour when earned and greyed out when not;
+ * - the row's text in the middle;
+ * - the share of players who have the trophy on the right, large and translucent.
+ */
+@Composable
+fun TrophyRowFrame(
+    grade: Grade,
+    earned: Boolean,
+    rate: Float?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 8.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GradeIcon(grade, size = 40.dp, earned = earned, contentDescription = "${grade.label}, ${if (earned) "earned" else "not earned"}")
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), content = content)
+        if (rate != null) {
+            Spacer(Modifier.width(12.dp))
+            val rateText = Format.rate(rate)
+            Text(
+                rateText,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Medium,
+                color = rateInk(),
+                maxLines = 1,
+                modifier = Modifier.semantics { contentDescription = "$rateText of players" },
+            )
+        }
+    }
+}
+
+/** Translucent white on dark surfaces; the same translucency in black on light ones so it stays readable. */
+@Composable
+private fun rateInk(): Color {
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    return (if (dark) Color.White else Color.Black).copy(alpha = 0.6f)
 }
 
 /**
@@ -121,69 +176,47 @@ fun TrophyRow(
     onClick: () -> Unit,
 ) {
     val concealed = item.hidden && !item.state.earned && !revealHidden
-    Row(
-        modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TrophyIcon(item, concealed = concealed)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
+    TrophyRowFrame(item.grade, item.state.earned, item.state.rate, onClick, modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                if (concealed) "Hidden trophy" else item.name,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (item.state.earned) {
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.Filled.CheckCircle, contentDescription = "Earned", tint = LocalViz.current.good, modifier = Modifier.size(15.dp))
+            }
+        }
+        val secondary = when {
+            gameName != null -> gameName
+            concealed -> "Tap to reveal"
+            showDetail -> item.def?.detail
+            else -> null
+        }
+        if (!secondary.isNullOrBlank()) {
+            Text(
+                secondary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        val pct = item.state.progressRate
+        if (!item.state.earned && pct != null && pct > 0) {
+            Spacer(Modifier.height(5.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
+                Meter(pct / 100f, Modifier.weight(1f), height = 5.dp)
+                Spacer(Modifier.width(8.dp))
+                val target = item.state.target ?: item.def?.target
                 Text(
-                    if (concealed) "Hidden trophy" else item.name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+                    if (target != null && item.state.progress != null) "${item.state.progress}/$target" else "$pct%",
+                    style = MaterialTheme.typography.labelSmall,
                 )
-                if (item.state.earned) {
-                    Spacer(Modifier.width(4.dp))
-                    Icon(Icons.Filled.CheckCircle, contentDescription = "Earned", tint = LocalViz.current.good, modifier = Modifier.size(15.dp))
-                }
-            }
-            val secondary = when {
-                gameName != null -> gameName
-                concealed -> "Tap to reveal"
-                showDetail -> item.def?.detail
-                else -> null
-            }
-            if (!secondary.isNullOrBlank()) {
-                Text(
-                    secondary,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Spacer(Modifier.height(3.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(item.grade.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                item.state.rate?.let {
-                    Text("${Format.rate(it)} of players", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                val earnedAt = item.state.earnedAt
-                if (earnedAt != null) {
-                    Text(Format.relative(earnedAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            val pct = item.state.progressRate
-            if (!item.state.earned && pct != null && pct > 0) {
-                Spacer(Modifier.height(5.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Meter(pct / 100f, Modifier.weight(1f), height = 5.dp)
-                    Spacer(Modifier.width(8.dp))
-                    val target = item.state.target ?: item.def?.target
-                    Text(
-                        if (target != null && item.state.progress != null) "${item.state.progress}/$target" else "$pct%",
-                        style = MaterialTheme.typography.labelSmall,
-                    )
-                }
             }
         }
     }

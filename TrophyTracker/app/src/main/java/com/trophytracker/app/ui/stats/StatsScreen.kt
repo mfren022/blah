@@ -2,7 +2,6 @@ package com.trophytracker.app.ui.stats
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,7 +54,6 @@ import com.trophytracker.app.ui.components.ChartCard
 import com.trophytracker.app.ui.components.ColumnChart
 import com.trophytracker.app.ui.components.ColumnDatum
 import com.trophytracker.app.ui.components.Format
-import com.trophytracker.app.ui.components.GameCover
 import com.trophytracker.app.ui.components.HBar
 import com.trophytracker.app.ui.components.HBarList
 import com.trophytracker.app.ui.components.HeatGrid
@@ -68,6 +65,7 @@ import com.trophytracker.app.ui.components.StatTile
 import com.trophytracker.app.ui.components.TableRow
 import com.trophytracker.app.ui.components.TrophySheet
 import com.trophytracker.app.ui.components.TrophyRow
+import com.trophytracker.app.ui.components.TrophyRowFrame
 import com.trophytracker.app.ui.theme.LocalViz
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -334,27 +332,23 @@ private fun TrophyListsCard(
 @Composable
 private fun PlatinumCard(lib: LibraryStats, snapshot: Snapshot, onOpenGame: (String) -> Unit) {
     ChartCard("Platinum collection", subtitle = "${lib.platinumTimeline.size} platinums, newest first") {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column {
             lib.platinumTimeline.take(10).forEach { ref ->
                 val game = snapshot.title(ref.gameId) ?: return@forEach
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onOpenGame(game.id) }.padding(vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    GameCover(game.name, game.iconUrl, size = 40.dp, corner = 10.dp)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(game.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            ref.earnedAt?.let { Format.date(it) }.orEmpty() + (ref.rate?.let { " · ${Format.rate(it)} of players" } ?: ""),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                TrophyRowFrame(Grade.PLATINUM, earned = true, rate = ref.rate, onClick = { onOpenGame(game.id) }) {
+                    Text(game.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    ref.earnedAt?.let {
+                        Text(Format.date(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
             if (lib.platinumTimeline.size > 10) {
-                Text("+ ${lib.platinumTimeline.size - 10} more", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    "+ ${lib.platinumTimeline.size - 10} more",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                )
             }
         }
     }

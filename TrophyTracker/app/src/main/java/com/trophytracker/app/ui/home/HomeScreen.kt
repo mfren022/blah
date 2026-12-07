@@ -65,7 +65,7 @@ import com.trophytracker.app.ui.components.Pill
 import com.trophytracker.app.ui.components.ProgressRing
 import com.trophytracker.app.ui.components.SectionHeader
 import com.trophytracker.app.ui.components.StatTile
-import com.trophytracker.app.ui.components.TrophyGlyph
+import com.trophytracker.app.ui.components.GradeIcon
 import com.trophytracker.app.ui.components.TrophyRow
 import com.trophytracker.app.ui.components.TrophySheet
 import com.trophytracker.app.ui.theme.LocalViz
@@ -247,7 +247,7 @@ private fun LevelCard(snapshot: Snapshot) {
                 Text(Format.int(s.level), fontSize = 48.sp, fontWeight = FontWeight.SemiBold, lineHeight = 52.sp)
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                TrophyGlyph(grade, size = 40.dp)
+                GradeIcon(grade, size = 44.dp)
                 Text("${grade.label} tier", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

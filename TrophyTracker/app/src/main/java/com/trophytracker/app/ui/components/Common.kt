@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -38,24 +37,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.trophytracker.app.R
 import com.trophytracker.app.data.model.Counts
 import com.trophytracker.app.data.model.Grade
 import com.trophytracker.app.ui.theme.LocalViz
-import androidx.compose.foundation.Image
-import androidx.compose.ui.graphics.ColorFilter
-
-/** The trophy cup, tinted by grade. Shape plus name keep grade identity readable without colour. */
-@Composable
-fun TrophyGlyph(grade: Grade, modifier: Modifier = Modifier, size: Dp = 16.dp, dimmed: Boolean = false) {
-    val color = LocalViz.current.grade(grade)
-    Image(
-        painter = painterResource(R.drawable.ic_trophy),
-        contentDescription = grade.label,
-        colorFilter = ColorFilter.tint(if (dimmed) color.copy(alpha = 0.35f) else color),
-        modifier = modifier.size(size),
-    )
-}
 
 /** Game art from PSN, over a generated cover so there's always something to look at. */
 @Composable
@@ -119,7 +103,7 @@ fun GradeCountsRow(earned: Counts, modifier: Modifier = Modifier, defined: Count
         Grade.entries.forEach { grade ->
             if (defined != null && defined[grade] == 0) return@forEach
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TrophyGlyph(grade, size = if (compact) 14.dp else 18.dp)
+                GradeIcon(grade, size = if (compact) 16.dp else 20.dp)
                 Spacer(Modifier.width(4.dp))
                 Text(
                     text = if (defined != null) "${earned[grade]}/${defined[grade]}" else Format.int(earned[grade]),

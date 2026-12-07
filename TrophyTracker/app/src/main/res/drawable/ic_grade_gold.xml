@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gold grade icon. Same shapes as GradeIcon.kt; keep the two in step. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:pathData="M6.7 5.6H5.1Q4 5.6 4 6.7Q4 10 7.4 10.9" android:strokeColor="#D28E05" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M17.3 5.6H18.9Q20 5.6 20 6.7Q20 10 16.6 10.9" android:strokeColor="#976604" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M6.5 3.5H17.5V8C17.5 11.3 15 14 12 14C9 14 6.5 11.3 6.5 8Z" android:fillColor="#D28E05" />
+    <path android:pathData="M12 3.5H17.5V8C17.5 11.3 15 14 12 14Z" android:fillColor="#976604" />
+    <path android:pathData="M6.5 3.5H17.5V5.1H6.5Z" android:fillColor="#EED4A0" />
+    <path android:pathData="M12 6.2 L12.68 7.97 L14.57 8.07 L13.09 9.26 L13.59 11.08 L12 10.05 L10.41 11.08 L10.91 9.26 L9.43 8.07 L11.32 7.97 Z" android:fillColor="#EED4A0" />
+    <path android:pathData="M10.8 13.6H13.2V16.8H10.8Z" android:fillColor="#976604" />
+    <path android:pathData="M8 17.2Q8 16.5 8.7 16.5H15.3Q16 16.5 16 17.2V20.5H8Z" android:fillColor="#D28E05" />
+    <path android:pathData="M12 16.5H15.3Q16 16.5 16 17.2V20.5H12Z" android:fillColor="#976604" />
+    <path android:pathData="M10 18.1H14V19.2H10Z" android:fillColor="#EED4A0" />
+</vector>

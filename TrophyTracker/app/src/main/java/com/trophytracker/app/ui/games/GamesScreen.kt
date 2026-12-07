@@ -42,7 +42,7 @@ import com.trophytracker.app.ui.components.GameCover
 import com.trophytracker.app.ui.components.GradeCountsRow
 import com.trophytracker.app.ui.components.Meter
 import com.trophytracker.app.ui.components.Pill
-import com.trophytracker.app.ui.components.TrophyGlyph
+import com.trophytracker.app.ui.components.GradeIcon
 import com.trophytracker.app.data.model.Grade
 
 enum class GameSort(val label: String) { RECENT("Recent"), PROGRESS("Progress"), NAME("A–Z"), CLOSEST("Closest to 100%") }
@@ -169,7 +169,7 @@ fun GameRow(game: GameTitle, onClick: () -> Unit) {
                 Text(game.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (game.earnedPlatinum) {
                     Spacer(Modifier.width(6.dp))
-                    TrophyGlyph(Grade.PLATINUM, size = 15.dp)
+                    GradeIcon(Grade.PLATINUM, size = 16.dp)
                 }
             }
             Spacer(Modifier.height(2.dp))
