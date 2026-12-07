@@ -48,12 +48,13 @@ An Android app for checking your PlayStation trophy progress at a glance. It sho
   - trophy and platinum totals, average completion, play time and streaks;
   - trophies by grade and completion spread;
   - platforms and most-played games;
-  - games closest to 100%, and your platinum collection.
+  - a **Most common** / **Rarest** card: the unearned trophies the most players have, and the earned trophies the fewest players have;
+  - your platinum collection.
 - **Activity**, scoped to the last 30 days, 12 months or all time:
   - trophies per day, month or year, and a running total;
   - grade mix and a calendar heatmap;
   - a day-of-week × hour punch card;
-  - rarity breakdown and your rarest trophies.
+  - a rarity breakdown.
 - Tap or drag on any chart for exact values. Every chart has a table view.
 - Colours were checked for colour-blind separation and contrast in both themes.
 

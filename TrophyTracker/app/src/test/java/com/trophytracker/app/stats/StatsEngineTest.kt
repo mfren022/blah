@@ -56,8 +56,13 @@ class StatsEngineTest {
         assertEquals(300 + 90 + 30 + 45, lib.points)
         assertEquals(2, lib.unearned)
         assertEquals(listOf("A" to 0), lib.platinumTimeline.map { it.gameId to it.trophyId })
-        // Most-earned missing trophy first; platinums are never "easy".
-        assertEquals(listOf(1, 2), lib.easiestUnearned.map { it.trophyId })
+        // Most-earned missing trophy first; platinums are left out of both lists.
+        assertEquals(listOf(1, 2), lib.mostCommonUnearned.map { it.trophyId })
+        // Rarest earned covers all time, including Beta's trophy from 2025.
+        assertEquals(
+            listOf("A" to 4, "A" to 1, "A" to 2, "B" to 0, "A" to 3),
+            lib.rarestEarned.map { it.gameId to it.trophyId },
+        )
         assertEquals(1, lib.completionHistogram.last().count)
         assertEquals(1, lib.completionHistogram[2].count)
         assertEquals(listOf("PS5", "PS4"), lib.platforms.map { it.platform })
@@ -106,7 +111,6 @@ class StatsEngineTest {
         assertEquals(1, rarity["5–10%"])
         assertEquals(1, rarity["20–50%"])
         assertEquals(1, rarity["Over 50%"])
-        assertEquals(listOf(4, 1), act.rarest.map { it.trophyId }.take(2))
     }
 
     @Test fun allTime_usesMonthsForShortHistory() {

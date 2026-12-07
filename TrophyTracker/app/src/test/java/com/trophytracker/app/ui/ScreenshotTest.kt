@@ -8,6 +8,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.trophytracker.app.data.DemoData
@@ -45,12 +46,19 @@ class ScreenshotTest {
     private val snap = bundle.snapshot
     private val defs = bundle.definitions.associateBy { it.titleId }
 
-    private fun shot(name: String, mode: ThemeMode = ThemeMode.DARK, scrollTo: String? = null, content: @Composable () -> Unit) {
+    private fun shot(
+        name: String,
+        mode: ThemeMode = ThemeMode.DARK,
+        scrollTo: String? = null,
+        click: String? = null,
+        content: @Composable () -> Unit,
+    ) {
         compose.setContent {
             TrophyTheme(mode) { Surface(color = MaterialTheme.colorScheme.background) { content() } }
         }
         compose.waitForIdle()
         if (scrollTo != null) compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(scrollTo))
+        if (click != null) compose.onNode(hasText(click)).performClick()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("screenshots/$name.png")
     }
@@ -77,9 +85,15 @@ class ScreenshotTest {
 
     @Test fun games_dark() = shot("games_dark") { GamesScreen(snap.titles, onOpenGame = {}) }
 
-    private fun stats(range: StatsRange, name: String, mode: ThemeMode = ThemeMode.DARK, scrollTo: String? = null) {
+    private fun stats(
+        range: StatsRange,
+        name: String,
+        mode: ThemeMode = ThemeMode.DARK,
+        scrollTo: String? = null,
+        click: String? = null,
+    ) {
         val report = StatsEngine.compute(snap.summary, snap.titles, bundle.earnings, snap.played, range, now, ZoneId.of("UTC"))
-        shot(name, mode, scrollTo) {
+        shot(name, mode, scrollTo, click) {
             StatsScreen(
                 report = report, snapshot = snap, earnings = bundle.earnings, definitions = defs, range = range,
                 revealHidden = false, onRange = {}, onOpenGame = {}, onNeedNames = {},
@@ -88,6 +102,8 @@ class ScreenshotTest {
     }
 
     @Test fun stats_dark() = stats(StatsRange.MONTHS_12, "stats_dark")
+
+    @Test fun stats_rarest_dark() = stats(StatsRange.MONTHS_12, "stats_rarest_dark", click = "Rarest")
 
     @Test fun stats_activity_dark() = stats(StatsRange.MONTHS_12, "stats_activity_dark", scrollTo = "Activity")
 

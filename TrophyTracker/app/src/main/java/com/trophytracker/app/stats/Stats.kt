@@ -56,7 +56,10 @@ data class LibraryStats(
     val platforms: List<PlatformShare>,
     val topPlaytime: List<PlaytimeEntry>,
     val platinumTimeline: List<TrophyRef>,
-    val easiestUnearned: List<TrophyRef>,
+    /** Unearned trophies that the most players have, most common first. */
+    val mostCommonUnearned: List<TrophyRef>,
+    /** Earned trophies that the fewest players have, rarest first. */
+    val rarestEarned: List<TrophyRef>,
     val historyCoverage: Pair<Int, Int>,
     val longestStreak: Streak,
     val currentStreak: Streak,
@@ -75,7 +78,6 @@ data class ActivityStats(
     /** [dayOfWeek 0=Mon..6=Sun][hour 0..23]. */
     val punchCard: Array<IntArray>,
     val rarity: List<LabeledCount>,
-    val rarest: List<TrophyRef>,
     val bestDay: Pair<LocalDate, Int>?,
     val activeDays: Int,
     val gamesTouched: Int,
@@ -149,10 +151,11 @@ object StatsEngine {
 
         val platinums = earnedAll.filter { it.grade == Grade.PLATINUM }.sortedByDescending { it.earnedAt }
 
-        val easiest = earnings.values.flatMap { list ->
+        val mostCommon = earnings.values.flatMap { list ->
             list.trophies.filter { !it.earned && it.rate != null && it.grade != Grade.PLATINUM }
                 .map { TrophyRef(list.titleId, it.id, it.grade, it.rate, null) }
         }.sortedByDescending { it.rate }.take(10)
+        val rarest = earnedAll.filter { it.rate != null && it.grade != Grade.PLATINUM }.sortedBy { it.rate }.take(10)
 
         val days = earnedAll.mapNotNull { it.earnedAt }
             .map { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
@@ -176,7 +179,8 @@ object StatsEngine {
             platforms = platforms,
             topPlaytime = playtime,
             platinumTimeline = platinums,
-            easiestUnearned = easiest,
+            mostCommonUnearned = mostCommon,
+            rarestEarned = rarest,
             historyCoverage = earnings.keys.count { id -> titles.any { it.id == id } } to titles.size,
             longestStreak = longest,
             currentStreak = current,
@@ -245,7 +249,6 @@ object StatsEngine {
         val rarity = RARITY_BUCKETS.map { (label, bounds) ->
             LabeledCount(label, inRange.count { r -> r.rate != null && r.rate >= bounds.first && r.rate < bounds.second })
         }
-        val rarest = inRange.filter { it.rate != null && it.grade != Grade.PLATINUM }.sortedBy { it.rate }.take(10)
         val best = daily.maxWithOrNull(compareBy<Map.Entry<LocalDate, Int>> { it.value }.thenBy { it.key })
             ?.let { it.key to it.value }
 
@@ -259,7 +262,6 @@ object StatsEngine {
             daily = daily,
             punchCard = punch,
             rarity = rarity,
-            rarest = rarest,
             bestDay = best,
             activeDays = daily.size,
             gamesTouched = inRange.map { it.gameId }.toSet().size,

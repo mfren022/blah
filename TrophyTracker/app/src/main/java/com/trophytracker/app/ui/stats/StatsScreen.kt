@@ -1,5 +1,7 @@
 package com.trophytracker.app.ui.stats
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,27 +11,33 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -87,8 +95,8 @@ fun StatsScreen(
     }
     val lib = report.library
     val act = report.activity
-    LaunchedEffect(lib.easiestUnearned, act.rarest) {
-        onNeedNames((act.rarest.take(5) + lib.easiestUnearned.take(5)).map { it.gameId }.distinct())
+    LaunchedEffect(lib.mostCommonUnearned, lib.rarestEarned) {
+        onNeedNames((lib.mostCommonUnearned.take(TROPHY_LIST_SIZE) + lib.rarestEarned.take(TROPHY_LIST_SIZE)).map { it.gameId }.distinct())
     }
     var sheet by remember { mutableStateOf<Pair<String, TrophyItem>?>(null) }
     fun itemFor(ref: TrophyRef): TrophyItem? {
@@ -114,16 +122,9 @@ fun StatsScreen(
         item { CompletionCard(lib) }
         if (lib.platforms.isNotEmpty()) item { PlatformCard(lib) }
         if (lib.topPlaytime.isNotEmpty()) item { PlaytimeCard(lib, onOpenGame) }
-        if (lib.easiestUnearned.isNotEmpty()) {
+        if (lib.mostCommonUnearned.isNotEmpty() || lib.rarestEarned.isNotEmpty()) {
             item {
-                ChartCard("Low-hanging fruit", subtitle = "Unearned trophies that the most players have") {
-                    Column {
-                        lib.easiestUnearned.take(6).forEach { ref ->
-                            val item = itemFor(ref) ?: return@forEach
-                            TrophyRow(item, revealHidden, gameName = snapshot.title(ref.gameId)?.name, onClick = { sheet = ref.gameId to item })
-                        }
-                    }
-                }
+                TrophyListsCard(lib, snapshot, revealHidden, itemFor = { itemFor(it) }, onOpen = { gameId, item -> sheet = gameId to item })
             }
         }
         if (lib.platinumTimeline.isNotEmpty()) item { PlatinumCard(lib, snapshot, onOpenGame) }
@@ -164,18 +165,6 @@ fun StatsScreen(
         item { CalendarCard(act) }
         item { PunchCardCard(act) }
         item { RarityCard(act) }
-        if (act.rarest.isNotEmpty()) {
-            item {
-                ChartCard("Rarest trophies earned", subtitle = rangePhrase(act.range).replaceFirstChar { it.uppercase() }) {
-                    Column {
-                        act.rarest.take(5).forEach { ref ->
-                            val item = itemFor(ref) ?: return@forEach
-                            TrophyRow(item, true, gameName = snapshot.title(ref.gameId)?.name, onClick = { sheet = ref.gameId to item })
-                        }
-                    }
-                }
-            }
-        }
     }
 
     sheet?.let { (gameId, item) ->
@@ -279,6 +268,66 @@ private fun PlaytimeCard(lib: LibraryStats, onOpenGame: (String) -> Unit) {
                 HBar(e.name, e.minutes.toFloat(), Format.hours(e.minutes), onClick = e.gameId?.let { id -> { onOpenGame(id) } })
             },
         )
+    }
+}
+
+private const val TROPHY_LIST_SIZE = 6
+
+private enum class TrophyListTab(val label: String, val subtitle: String, val empty: String) {
+    MOST_COMMON("Most common", "Trophies you haven't earned yet that the most players have", "No unearned trophies to show."),
+    RAREST("Rarest", "Trophies you've earned that the fewest players have", "No earned trophies to show yet."),
+}
+
+/** Most common unearned and rarest earned trophies, all time, as two tabs in one card. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TrophyListsCard(
+    lib: LibraryStats,
+    snapshot: Snapshot,
+    revealHidden: Boolean,
+    itemFor: (TrophyRef) -> TrophyItem?,
+    onOpen: (gameId: String, item: TrophyItem) -> Unit,
+) {
+    var tab by rememberSaveable { mutableStateOf(TrophyListTab.MOST_COMMON) }
+    val refs = when (tab) {
+        TrophyListTab.MOST_COMMON -> lib.mostCommonUnearned
+        TrophyListTab.RAREST -> lib.rarestEarned
+    }
+    val rows = refs.mapNotNull { ref -> itemFor(ref)?.let { ref to it } }.take(TROPHY_LIST_SIZE)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(bottom = 16.dp)
+            .animateContentSize(),
+    ) {
+        SecondaryTabRow(selectedTabIndex = tab.ordinal, containerColor = Color.Transparent) {
+            TrophyListTab.entries.forEach { t ->
+                Tab(
+                    selected = t == tab,
+                    onClick = { tab = t },
+                    text = { Text(t.label, fontWeight = if (t == tab) FontWeight.SemiBold else FontWeight.Normal) },
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Spacer(Modifier.height(12.dp))
+            Text(tab.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            if (rows.isEmpty()) {
+                Text(tab.empty, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 8.dp))
+            }
+            rows.forEach { (ref, item) ->
+                TrophyRow(
+                    item,
+                    revealHidden = revealHidden,
+                    gameName = snapshot.title(ref.gameId)?.name,
+                    onClick = { onOpen(ref.gameId, item) },
+                )
+            }
+        }
     }
 }
 
