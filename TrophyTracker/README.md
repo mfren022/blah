@@ -61,11 +61,11 @@ An Android app for checking your PlayStation trophy progress at a glance. It sho
 **Trophy lists**
 
 Every list of trophies uses the same row:
-- on the left, the grade icon, greyed out until earned;
+- on the left, the grade icon; unearned trophies show it in grey at 60% opacity;
 - in the middle, the trophy's name and description (or its game), plus a progress bar for tracked trophies;
 - on the right, the share of players who have it.
 
-The grade icons build on each other: bronze is a plain cup, silver adds handles, gold adds a star and plaque, and platinum adds a laurel wreath.
+The grade icons build on each other: bronze is a plain cup, silver adds handles, gold adds a star and plaque, and platinum adds a laurel wreath. Each grade is also drawn a step larger than the one below it.
 
 **Also**
 - A home-screen widget showing level, grade counts and the current game, with a refresh button.
