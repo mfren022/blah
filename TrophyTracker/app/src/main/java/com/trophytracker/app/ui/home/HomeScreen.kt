@@ -247,9 +247,9 @@ fun StatusBanner(status: SyncStatus, onRetry: () -> Unit, onSignIn: () -> Unit, 
 private fun LevelCard(snapshot: Snapshot) {
     val s = snapshot.summary
     val grade = tierGrade(s.tier)
-    val medal = 108.dp
-    val medalRise = 50.dp // how far the medallion sits above the panel's top edge
-    val badgeDrop = 26.dp // how far the platinum badge hangs below the bottom edge
+    val medal = 76.dp
+    val medalRise = 34.dp // how far the medallion sits above the panel's top edge
+    val badgeDrop = 20.dp // how far the platinum badge hangs below the bottom edge
     val description = "Trophy level ${s.level}, ${grade.label} tier, ${s.progress}% of the way to level ${s.level + 1}. " +
         "${s.earned.platinum} platinum, ${s.earned.gold} gold, ${s.earned.silver} silver, ${s.earned.bronze} bronze. " +
         "${s.earned.total} trophies, ${s.earned.points} points."
@@ -258,34 +258,28 @@ private fun LevelCard(snapshot: Snapshot) {
             Modifier
                 .fillMaxWidth()
                 .padding(top = medalRise, bottom = badgeDrop)
-                .clip(RoundedCornerShape(24.dp))
+                .clip(RoundedCornerShape(22.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainer)
-                .padding(start = 20.dp, end = 20.dp, top = medal - medalRise + 4.dp, bottom = badgeDrop + 20.dp),
+                .padding(start = 16.dp, end = 16.dp, top = medal - medalRise, bottom = badgeDrop + 10.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(Format.int(s.level), fontSize = 60.sp, fontWeight = FontWeight.Bold, lineHeight = 62.sp)
+            Text(Format.int(s.level), fontSize = 44.sp, fontWeight = FontWeight.Bold, lineHeight = 46.sp)
             Text(
-                "Trophy level · ${grade.label} tier",
+                "${grade.label} tier · ${s.progress}% to level ${Format.int(s.level + 1)}",
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "${s.progress}% of the way to level ${Format.int(s.level + 1)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(18.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf(Grade.GOLD, Grade.SILVER, Grade.BRONZE).forEach { g ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        GradeIcon(g, size = 30.dp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        GradeIcon(g, size = 24.dp)
+                        Spacer(Modifier.width(4.dp))
                         Text(Format.int(s.earned[g]), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                        Text(g.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 "${Format.trophies(s.earned.total)} · ${Format.int(s.earned.points)} points",
                 style = MaterialTheme.typography.bodySmall,
@@ -306,20 +300,20 @@ private fun TierMedallion(grade: Grade, progress: Int, size: Dp, modifier: Modif
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val radius = this.size.minDimension / 2
-            val gap = 5.dp.toPx()
-            val stroke = 6.dp.toPx()
+            val gap = 4.dp.toPx()
+            val stroke = 5.dp.toPx()
             drawCircle(page, radius)
             drawCircle(panel, radius - gap)
-            val inset = gap + 3.dp.toPx() + stroke / 2
+            val inset = gap + 2.dp.toPx() + stroke / 2
             val topLeft = Offset(inset, inset)
             val arc = Size(this.size.width - inset * 2, this.size.height - inset * 2)
             drawArc(viz.track, 0f, 360f, false, topLeft, arc, style = Stroke(stroke))
             if (progress > 0) {
                 drawArc(viz.series, -90f, 360f * progress.coerceAtMost(100) / 100f, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
             }
-            drawCircle(viz.grade(grade).copy(alpha = 0.16f), radius - inset - stroke / 2 - 3.dp.toPx())
+            drawCircle(viz.grade(grade).copy(alpha = 0.16f), radius - inset - stroke / 2 - 2.dp.toPx())
         }
-        GradeIcon(grade, size = size * 0.6f, contentDescription = null)
+        GradeIcon(grade, size = size * 0.56f, contentDescription = null)
     }
 }
 
@@ -331,17 +325,17 @@ private fun PlatinumBadge(count: Int, modifier: Modifier = Modifier) {
         modifier
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.background)
-            .padding(5.dp)
+            .padding(4.dp)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .background(viz.platinum.copy(alpha = 0.16f))
             .border(1.5.dp, viz.platinum, CircleShape)
-            .padding(start = 12.dp, end = 20.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = 10.dp, end = 16.dp, top = 3.dp, bottom = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GradeIcon(Grade.PLATINUM, size = 34.dp, contentDescription = null)
-        Spacer(Modifier.width(8.dp))
-        Text(Format.int(count), fontSize = 26.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp)
+        GradeIcon(Grade.PLATINUM, size = 28.dp, contentDescription = null)
+        Spacer(Modifier.width(6.dp))
+        Text(Format.int(count), fontSize = 22.sp, fontWeight = FontWeight.Bold, lineHeight = 26.sp)
         Spacer(Modifier.width(6.dp))
         Text(
             if (count == 1) "Platinum" else "Platinums",
