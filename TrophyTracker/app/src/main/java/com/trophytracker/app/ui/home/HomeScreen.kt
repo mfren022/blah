@@ -1,6 +1,8 @@
 package com.trophytracker.app.ui.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,9 +44,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import com.trophytracker.app.data.SyncStatus
 import com.trophytracker.app.data.model.GameTitle
@@ -230,41 +239,113 @@ fun StatusBanner(status: SyncStatus, onRetry: () -> Unit, onSignIn: () -> Unit, 
     }
 }
 
+/**
+ * Level, tier and trophy totals, centred. The tier medallion breaks out of the panel's top edge and the
+ * platinum count out of its bottom edge; a ring in the page colour around each cuts them into the edge.
+ */
 @Composable
 private fun LevelCard(snapshot: Snapshot) {
     val s = snapshot.summary
     val grade = tierGrade(s.tier)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(18.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Trophy level", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(Format.int(s.level), fontSize = 48.sp, fontWeight = FontWeight.SemiBold, lineHeight = 52.sp)
+    val medal = 108.dp
+    val medalRise = 50.dp // how far the medallion sits above the panel's top edge
+    val badgeDrop = 26.dp // how far the platinum badge hangs below the bottom edge
+    val description = "Trophy level ${s.level}, ${grade.label} tier, ${s.progress}% of the way to level ${s.level + 1}. " +
+        "${s.earned.platinum} platinum, ${s.earned.gold} gold, ${s.earned.silver} silver, ${s.earned.bronze} bronze. " +
+        "${s.earned.total} trophies, ${s.earned.points} points."
+    Box(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description }) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(top = medalRise, bottom = badgeDrop)
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainer)
+                .padding(start = 20.dp, end = 20.dp, top = medal - medalRise + 4.dp, bottom = badgeDrop + 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(Format.int(s.level), fontSize = 60.sp, fontWeight = FontWeight.Bold, lineHeight = 62.sp)
+            Text(
+                "Trophy level · ${grade.label} tier",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "${s.progress}% of the way to level ${Format.int(s.level + 1)}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(Modifier.height(18.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
+                listOf(Grade.GOLD, Grade.SILVER, Grade.BRONZE).forEach { g ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        GradeIcon(g, size = 30.dp)
+                        Text(Format.int(s.earned[g]), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(g.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                GradeIcon(grade, size = 44.dp)
-                Text("${grade.label} tier", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "${Format.trophies(s.earned.total)} · ${Format.int(s.earned.points)} points",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        Spacer(Modifier.height(10.dp))
-        Meter(s.progress / 100f, height = 10.dp)
-        Spacer(Modifier.height(6.dp))
+        TierMedallion(grade, s.progress, medal, Modifier.align(Alignment.TopCenter))
+        PlatinumBadge(s.earned.platinum, Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/** The tier's trophy inside a ring showing progress to the next level. */
+@Composable
+private fun TierMedallion(grade: Grade, progress: Int, size: Dp, modifier: Modifier = Modifier) {
+    val viz = LocalViz.current
+    val page = MaterialTheme.colorScheme.background
+    val panel = MaterialTheme.colorScheme.surfaceContainer
+    Box(modifier.size(size), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val radius = this.size.minDimension / 2
+            val gap = 5.dp.toPx()
+            val stroke = 6.dp.toPx()
+            drawCircle(page, radius)
+            drawCircle(panel, radius - gap)
+            val inset = gap + 3.dp.toPx() + stroke / 2
+            val topLeft = Offset(inset, inset)
+            val arc = Size(this.size.width - inset * 2, this.size.height - inset * 2)
+            drawArc(viz.track, 0f, 360f, false, topLeft, arc, style = Stroke(stroke))
+            if (progress > 0) {
+                drawArc(viz.series, -90f, 360f * progress.coerceAtMost(100) / 100f, false, topLeft, arc, style = Stroke(stroke, cap = StrokeCap.Round))
+            }
+            drawCircle(viz.grade(grade).copy(alpha = 0.16f), radius - inset - stroke / 2 - 3.dp.toPx())
+        }
+        GradeIcon(grade, size = size * 0.6f, contentDescription = null)
+    }
+}
+
+/** Total platinums, in a badge that hangs over the panel's bottom edge. */
+@Composable
+private fun PlatinumBadge(count: Int, modifier: Modifier = Modifier) {
+    val viz = LocalViz.current
+    Row(
+        modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.background)
+            .padding(5.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(viz.platinum.copy(alpha = 0.16f))
+            .border(1.5.dp, viz.platinum, CircleShape)
+            .padding(start = 12.dp, end = 20.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        GradeIcon(Grade.PLATINUM, size = 34.dp, contentDescription = null)
+        Spacer(Modifier.width(8.dp))
+        Text(Format.int(count), fontSize = 26.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp)
+        Spacer(Modifier.width(6.dp))
         Text(
-            "${s.progress}% of the way to level ${Format.int(s.level + 1)}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(14.dp))
-        GradeCountsRow(s.earned)
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "${Format.trophies(s.earned.total)} · ${Format.int(s.earned.points)} points",
-            style = MaterialTheme.typography.bodySmall,
+            if (count == 1) "Platinum" else "Platinums",
+            style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
