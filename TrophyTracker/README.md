@@ -30,7 +30,7 @@ An Android app for checking your PlayStation trophy progress at a glance. It sho
 - Latest trophies, recently played games, and pull to refresh.
 
 **Games**
-- Search the whole library.
+- Search the whole library. Sorting and filters sit in a collapsible panel behind the filter button; a badge shows how many filters are on.
 - Sort by recent, progress, A–Z or closest to 100%.
 - Filter by in progress, completed or platinum earned, and by platform (PS5, PS4, PS3, Vita).
 

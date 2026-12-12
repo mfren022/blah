@@ -1,5 +1,25 @@
 package com.trophytracker.app.ui.games
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +32,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -58,6 +77,7 @@ fun GamesScreen(
     var sort by rememberSaveable { mutableStateOf(GameSort.RECENT) }
     var filter by rememberSaveable { mutableStateOf(GameFilter.ALL) }
     var platform by rememberSaveable { mutableStateOf<String?>(null) }
+    var filtersOpen by rememberSaveable { mutableStateOf(false) }
     val platforms = remember(titles) {
         titles.flatMap { it.platforms }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.map { it.key }
     }
@@ -103,51 +123,123 @@ fun GamesScreen(
             )
         }
         item {
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = { Text("Search ${titles.size} games") },
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                trailingIcon = {
-                    if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, contentDescription = "Clear") }
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-        }
-        item {
-            ChipRow(GameSort.entries, sort, { it.label }) { sort = it }
-        }
-        item {
-            ChipRow(GameFilter.entries, filter, { it.label }) { filter = it }
-        }
-        if (platforms.size > 1) {
-            item {
-                ChipRow(listOf<String?>(null) + platforms, platform, { it ?: "All platforms" }) { platform = it }
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Search ${titles.size} games") },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Outlined.Close, contentDescription = "Clear") }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(8.dp))
+                FiltersButton(
+                    open = filtersOpen,
+                    active = activeFilters(filter, platform).size,
+                    onClick = { filtersOpen = !filtersOpen },
+                )
             }
         }
         item {
-            Text(
-                "${shown.size} of ${titles.size} games",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+            AnimatedVisibility(visible = filtersOpen, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                FiltersPanel(
+                    sort = sort, filter = filter, platform = platform, platforms = platforms,
+                    onSort = { sort = it }, onFilter = { filter = it }, onPlatform = { platform = it },
+                    onReset = { sort = GameSort.RECENT; filter = GameFilter.ALL; platform = null },
+                )
+            }
+        }
+        item {
+            val active = activeFilters(filter, platform)
+            Row(Modifier.padding(start = 16.dp, end = 8.dp).heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    (listOf("${shown.size} of ${titles.size} games") + active + "Sorted by ${sort.label}").joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (active.isNotEmpty()) {
+                    TextButton(onClick = { filter = GameFilter.ALL; platform = null }) { Text("Clear") }
+                }
+            }
         }
         items(shown, key = { it.id }) { game -> GameRow(game) { onOpenGame(game.id) } }
     }
 }
 
+/** Labels of the filters that narrow the list; sorting isn't counted. */
+private fun activeFilters(filter: GameFilter, platform: String?): List<String> =
+    listOfNotNull(filter.takeIf { it != GameFilter.ALL }?.label, platform)
+
+/** Opens and closes the filter panel; a badge counts the filters in use. */
 @Composable
-private fun <T> ChipRow(options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+private fun FiltersButton(open: Boolean, active: Int, onClick: () -> Unit) {
+    val highlighted = open || active > 0
+    FilledTonalIconButton(
+        onClick = onClick,
+        colors = if (highlighted) IconButtonDefaults.filledTonalIconButtonColors() else IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        ),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier
+            .size(56.dp)
+            .semantics {
+                contentDescription = "Filters"
+                stateDescription = buildString {
+                    append(if (open) "Open" else "Closed")
+                    if (active > 0) append(", $active active")
+                }
+            },
     ) {
-        items(options) { option ->
-            FilterChip(selected = option == selected, onClick = { onSelect(option) }, label = { Text(label(option)) })
+        BadgedBox(badge = { if (active > 0) Badge(containerColor = MaterialTheme.colorScheme.primary) { Text("$active") } }) {
+            Icon(if (open) Icons.Outlined.ExpandLess else Icons.Outlined.Tune, contentDescription = null)
         }
+    }
+}
+
+/** Sort, status and platform choices, each labelled, with chips that wrap instead of scrolling. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FiltersPanel(
+    sort: GameSort,
+    filter: GameFilter,
+    platform: String?,
+    platforms: List<String>,
+    onSort: (GameSort) -> Unit,
+    onFilter: (GameFilter) -> Unit,
+    onPlatform: (String?) -> Unit,
+    onReset: () -> Unit,
+) {
+    Column(
+        Modifier
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 4.dp),
+    ) {
+        @Composable
+        fun <T> Group(title: String, options: List<T>, selected: T, label: (T) -> String, onSelect: (T) -> Unit) {
+            Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                options.forEach { option ->
+                    FilterChip(selected = option == selected, onClick = { onSelect(option) }, label = { Text(label(option)) })
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+        Group("Sort by", GameSort.entries, sort, { it.label }, onSort)
+        Group("Show", GameFilter.entries, filter, { it.label }, onFilter)
+        if (platforms.size > 1) Group("Platform", listOf<String?>(null) + platforms, platform, { it ?: "All" }, onPlatform)
+        val changed = sort != GameSort.RECENT || filter != GameFilter.ALL || platform != null
+        TextButton(onClick = onReset, enabled = changed, modifier = Modifier.align(Alignment.End)) { Text("Reset") }
     }
 }
 

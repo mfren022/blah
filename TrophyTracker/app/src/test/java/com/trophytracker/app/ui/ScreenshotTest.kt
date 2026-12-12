@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
@@ -58,7 +59,7 @@ class ScreenshotTest {
         }
         compose.waitForIdle()
         if (scrollTo != null) compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(scrollTo))
-        if (click != null) compose.onNode(hasText(click)).performClick()
+        if (click != null) compose.onNode(hasText(click) or hasContentDescription(click)).performClick()
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("screenshots/$name.png")
     }
@@ -84,6 +85,8 @@ class ScreenshotTest {
     }
 
     @Test fun games_dark() = shot("games_dark") { GamesScreen(snap.titles, onOpenGame = {}) }
+
+    @Test fun games_filters_dark() = shot("games_filters_dark", click = "Filters") { GamesScreen(snap.titles, onOpenGame = {}) }
 
     private fun stats(
         range: StatsRange,
