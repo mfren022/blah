@@ -73,13 +73,22 @@ The grade icons build on each other: bronze is a plain cup, silver adds handles,
 - System, light or dark theme.
 - A demo mode, so you can look around without signing in.
 
-## Install
+## Install and automatic updates
 
-1. Get `TrophyTracker-<version>.apk`: open the latest *Trophy Tracker* run under **Actions** and download the `TrophyTracker-apk` artifact. A pushed `trophy-tracker-v*` tag also attaches the APK to a GitHub release. You can also build it yourself, as described below.
-2. On your phone, allow installs from the app you'll open it with: browser or Files → *Install unknown apps*.
-3. Open the APK and install it. Android 8.0 (API 26) or newer is required.
+Android 8.0 (API 26) or newer is required.
 
-The APK is signed with a sideload key that's checked into this repo (`app/signing/sideload.keystore`). That's fine for personal installs, but don't publish builds signed with it.
+Every push to the release branch that passes its tests publishes a GitHub release, tagged `v1.0.N`, with the APK attached. The easiest way to stay current is [Obtainium](https://github.com/ImranR98/Obtainium), a free app that installs and updates apps from GitHub releases.
+
+1. Install Obtainium on your phone, from its GitHub releases page or F-Droid.
+2. In Obtainium, tap **Add App** and enter `https://github.com/mfren022/blah`. On the phone, the link `obtainium://add/https://github.com/mfren022/blah` pre-fills this.
+3. Install Trophy Tracker from Obtainium. Android asks once to let Obtainium install apps. If Trophy Tracker is already on the phone, this installs over it. Your sign-in and data stay, because every build uses the same signing key.
+4. Optional, for hands-off updates: in Obtainium's settings, under **Updates**, turn on **Enable background silent installs**. This needs Android 12 or newer and works for apps Obtainium installed itself. Without it, Obtainium notifies you and you tap once to update.
+
+To install by hand instead, download `TrophyTracker-1.0.N.apk` from the repo's [Releases](https://github.com/mfren022/blah/releases) page. Open it on the phone, allowing installs from your browser or Files app when asked.
+
+The version number N is the last commit's time in minutes since 1 January 2026. It goes up with every commit, so a new build always installs as an update. The release branch is set by `RELEASE_BRANCH` in `.github/workflows/trophy-tracker.yml`.
+
+The APK is signed with a sideload key that's checked into this repo (`app/signing/sideload.keystore`). That's fine for personal installs, but don't publish builds signed with it to an app store.
 
 ## Signing in
 

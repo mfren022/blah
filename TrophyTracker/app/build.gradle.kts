@@ -6,6 +6,17 @@ plugins {
     id("io.github.takahirom.roborazzi")
 }
 
+/*
+ * The version comes from the last commit's time: minutes since 2026-01-01 UTC. Every new commit is a higher
+ * version, so it installs as an update (and update checkers see it), even after a merge or rebase. A local
+ * build of a commit gets the same version as the CI build of it. Without git, it falls back to 1.
+ */
+val appVersionCode: Int = runCatching {
+    val commitSeconds = providers.exec { commandLine("git", "log", "-1", "--format=%ct") }
+        .standardOutput.asText.get().trim().toLong()
+    ((commitSeconds - 1_767_225_600L) / 60).toInt().coerceAtLeast(2)
+}.getOrDefault(1)
+
 android {
     namespace = "com.trophytracker.app"
     compileSdk = 35
@@ -14,8 +25,8 @@ android {
         applicationId = "com.trophytracker.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = appVersionCode
+        versionName = "1.0.$appVersionCode"
     }
 
     // One shared key so every build (local or CI) installs over the previous one and keeps your sign-in.

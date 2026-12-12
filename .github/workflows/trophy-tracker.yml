@@ -3,7 +3,6 @@ name: Trophy Tracker
 on:
   push:
     branches: ['**']
-    tags: ['trophy-tracker-v*']
     paths:
       - 'TrophyTracker/**'
       - '.github/workflows/trophy-tracker.yml'
@@ -15,6 +14,11 @@ on:
 
 permissions:
   contents: write
+
+env:
+  # Every successful push to this branch publishes a GitHub release that phones pick up through Obtainium.
+  # Change it to the default branch once development moves there.
+  RELEASE_BRANCH: ccr-546d068f-89m5yj
 
 defaults:
   run:
@@ -39,8 +43,9 @@ jobs:
       - name: Name the APK
         id: apk
         run: |
-          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          version=$(jq -r '.elements[0].versionName' app/build/outputs/apk/release/output-metadata.json)
           cp app/build/outputs/apk/release/app-release.apk "TrophyTracker-$version.apk"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "file=TrophyTracker/TrophyTracker-$version.apk" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
@@ -55,8 +60,15 @@ jobs:
           name: test-reports
           path: TrophyTracker/app/build/reports/
 
+      # Tags are plain v1.0.N so Obtainium matches them to the app's version name without extra settings.
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/trophy-tracker-v')
+        if: github.event_name == 'push' && github.ref_name == env.RELEASE_BRANCH
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: v${{ steps.apk.outputs.version }}
+          name: Trophy Tracker ${{ steps.apk.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          body: ${{ github.event.head_commit.message }}
           files: ${{ steps.apk.outputs.file }}
+          fail_on_unmatched_files: true
+          make_latest: true
