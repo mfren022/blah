@@ -16,8 +16,9 @@ import com.trophytracker.app.data.model.Grade
  * Chart and trophy colours. Grade hues and the series/sequential steps were run through the dataviz
  * palette validator (lightness band, chroma floor, colour-blind separation, contrast) for both surfaces.
  * Silver is the one deliberate exception to the chroma floor: it's a blue-tinted grey, because silver
- * should look like the metal. It still passes the other checks, and grades always appear with their
- * name or trophy icon too, never as colour alone.
+ * should look like the metal. Platinum is a pale blue like PlayStation's platinum trophy, so it sits
+ * closer to silver than other grade pairs do; the two are never side by side in the grade chart, and
+ * grades always appear with their name or trophy icon too, never as colour alone.
  */
 @Immutable
 data class VizColors(
@@ -54,7 +55,7 @@ private val DarkViz = VizColors(
     series = Color(0xFF338CED),
     seriesWash = Color(0x1A338CED),
     track = Color(0xFF1E3350),
-    platinum = Color(0xFF9B8CF2),
+    platinum = Color(0xFF73A1DC),
     gold = Color(0xFFD28E05),
     silver = Color(0xFF8B9EB1),
     bronze = Color(0xFFC46536),
@@ -73,7 +74,7 @@ private val LightViz = VizColors(
     series = Color(0xFF257DE0),
     seriesWash = Color(0x1A257DE0),
     track = Color(0xFFDCEAFB),
-    platinum = Color(0xFF6A4CE2),
+    platinum = Color(0xFF466FBD),
     gold = Color(0xFFC08400),
     silver = Color(0xFF63778C),
     bronze = Color(0xFFB5541D),

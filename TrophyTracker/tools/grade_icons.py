@@ -211,7 +211,7 @@ kt.append(')\n')
 open(f'{root}/app/src/main/java/com/trophytracker/app/ui/components/GradeIcon.kt', 'w').write('\n'.join(kt))
 
 # ---- Widget vector drawables (the widget is always dark, so dark-theme grade colours) ----
-DARK = {'platinum': '#9B8CF2', 'gold': '#D28E05', 'silver': '#8B9EB1', 'bronze': '#C46536'}
+DARK = {'platinum': '#73A1DC', 'gold': '#D28E05', 'silver': '#8B9EB1', 'bronze': '#C46536'}
 def mix(a, b, t):
     pa = [int(a[i:i+2], 16) for i in (1, 3, 5)]
     pb = [int(b[i:i+2], 16) for i in (1, 3, 5)]
