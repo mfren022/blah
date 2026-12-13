@@ -54,6 +54,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.trophytracker.app.data.model.GameTitle
 import com.trophytracker.app.ui.components.Format
@@ -243,44 +245,66 @@ private fun FiltersPanel(
     }
 }
 
+/** Space between the cover's edges and the top of the title and bottom of the trophy counts. */
+private val CoverOvershoot = 4.dp
+
+/**
+ * One game in the list. The cover is square and sized from the text beside it, so it runs from just
+ * above the title to just below the trophy counts whatever the font size.
+ */
 @Composable
 fun GameRow(game: GameTitle, onClick: () -> Unit) {
-    Row(
+    SubcomposeLayout(
         Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp)
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        GameCover(game.name, game.iconUrl, size = 56.dp)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(game.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                if (game.earnedPlatinum) {
-                    Spacer(Modifier.width(6.dp))
-                    GradeIcon(Grade.PLATINUM, size = 16.dp)
-                }
-            }
-            Spacer(Modifier.height(2.dp))
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                game.platforms.forEach { Pill(it) }
-                Text(
-                    Format.relative(game.lastUpdated),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Meter(game.progress / 100f, Modifier.weight(1f), height = 6.dp)
-                Spacer(Modifier.width(8.dp))
-                Text("${game.progress}%", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
-            }
-            Spacer(Modifier.height(4.dp))
-            GradeCountsRow(game.earned, defined = game.defined, compact = true)
+    ) { constraints ->
+        val gap = 12.dp.roundToPx()
+        val text = subcompose("text") { GameRowText(game) }.single()
+        // Every line in the text is a single line, so its height doesn't depend on the width it gets.
+        val probeWidth = (constraints.maxWidth - gap - 96.dp.roundToPx()).coerceAtLeast(0)
+        val cover = text.minIntrinsicHeight(probeWidth) + 2 * CoverOvershoot.roundToPx()
+        val coverPlaceable = subcompose("cover") {
+            GameCover(game.name, game.iconUrl, size = cover.toDp(), corner = 14.dp)
+        }.single().measure(Constraints.fixed(cover, cover))
+        val textPlaceable = text.measure(Constraints(maxWidth = (constraints.maxWidth - gap - cover).coerceAtLeast(0)))
+        val height = maxOf(cover, textPlaceable.height)
+        layout(constraints.maxWidth, height) {
+            coverPlaceable.place(0, (height - cover) / 2)
+            textPlaceable.place(cover + gap, (height - textPlaceable.height) / 2)
         }
+    }
+}
+
+@Composable
+private fun GameRowText(game: GameTitle) {
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(game.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (game.earnedPlatinum) {
+                Spacer(Modifier.width(6.dp))
+                GradeIcon(Grade.PLATINUM, size = 16.dp)
+            }
+        }
+        Spacer(Modifier.height(2.dp))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            game.platforms.forEach { Pill(it) }
+            Text(
+                Format.relative(game.lastUpdated),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Meter(game.progress / 100f, Modifier.weight(1f), height = 6.dp)
+            Spacer(Modifier.width(8.dp))
+            Text("${game.progress}%", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        }
+        Spacer(Modifier.height(4.dp))
+        GradeCountsRow(game.earned, defined = game.defined, compact = true)
     }
 }
