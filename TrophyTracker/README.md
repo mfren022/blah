@@ -88,6 +88,12 @@ To install by hand instead, download `TrophyTracker-1.0.N.apk` from the repo's [
 
 The version number N is the last commit's time in minutes since 1 January 2026. It goes up with every commit, so a new build always installs as an update. The release branch is set by `RELEASE_BRANCH` in `.github/workflows/trophy-tracker.yml`.
 
+The workflow retries its build once if it fails, since a failed download is the usual cause. A newer push cancels a build still running for the same branch, so an older build can't become the latest release. If a build still fails for reasons outside the code, publish the same release from a local build of the pushed commit:
+
+```sh
+./gradlew :app:assembleRelease && tools/publish_release.sh
+```
+
 The APK is signed with a sideload key that's checked into this repo (`app/signing/sideload.keystore`). That's fine for personal installs, but don't publish builds signed with it to an app store.
 
 ## Signing in

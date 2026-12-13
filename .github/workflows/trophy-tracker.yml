@@ -15,6 +15,12 @@ on:
 permissions:
   contents: write
 
+# A newer push cancels the build still running for the same branch, so an older build can never
+# finish last and become the "latest" release that Obtainium installs.
+concurrency:
+  group: trophy-tracker-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   # Every successful push to this branch publishes a GitHub release that phones pick up through Obtainium.
   # Change it to the default branch once development moves there.
@@ -37,8 +43,12 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Tried twice: a failed download from Maven Central or the plugin portal is the usual cause of a
+      # red build here, and it rarely happens twice in a row. A real test failure just fails twice.
       - name: Test and build release APK
-        run: ./gradlew --stacktrace :app:testDebugUnitTest :app:assembleRelease
+        run: |
+          build() { ./gradlew --stacktrace :app:testDebugUnitTest :app:assembleRelease; }
+          build || { echo "::warning::Build failed; retrying once in case it was a download error."; sleep 20; build; }
 
       - name: Name the APK
         id: apk
