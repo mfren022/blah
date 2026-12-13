@@ -17,6 +17,24 @@ val appVersionCode: Int = runCatching {
     ((commitSeconds - 1_767_225_600L) / 60).toInt().coerceAtLeast(2)
 }.getOrDefault(1)
 
+// Robolectric normally fetches its Android runtime jar from Maven Central at test time, outside Gradle.
+// CI can't cache that download, and when Maven Central refuses it every screenshot test fails. Resolving
+// the jars as Gradle dependencies gets them Gradle's retries and CI's Gradle cache. The versions are the
+// ones Robolectric 4.14.1 uses for the tests' Android 14 (SDK 34) and for loading the app's resources at
+// its compile SDK 35; update them with Robolectric.
+// One configuration per jar: in a single one, Gradle would treat the two versions as a conflict and keep one.
+val robolectricRuntimes = listOf(
+    "org.robolectric:android-all-instrumented:14-robolectric-10818077-i7",
+    "org.robolectric:android-all-instrumented:15-robolectric-12650502-i7",
+).mapIndexed { i, notation ->
+    configurations.create("robolectricRuntime$i") { isTransitive = false }.also { dependencies.add(it.name, notation) }
+}
+val robolectricJarsDir = layout.buildDirectory.dir("robolectric-jars")
+val robolectricJars = tasks.register<Sync>("robolectricJars") {
+    from(robolectricRuntimes)
+    into(robolectricJarsDir)
+}
+
 android {
     namespace = "com.trophytracker.app"
     compileSdk = 35
@@ -68,7 +86,14 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
-            all { it.systemProperty("robolectric.pixelCopyRenderMode", "hardware") }
+            all {
+                it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+                // Use the Android runtime that Gradle resolved (see robolectricRuntimes above) instead of
+                // letting Robolectric download it from Maven Central while the tests run.
+                it.dependsOn(robolectricJars)
+                it.systemProperty("robolectric.offline", "true")
+                it.systemProperty("robolectric.dependency.dir", robolectricJarsDir.get().asFile.absolutePath)
+            }
         }
     }
 
