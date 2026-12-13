@@ -61,7 +61,7 @@ An Android app for checking your PlayStation trophy progress at a glance. It sho
 **Trophy lists**
 
 Every list of trophies uses the same row:
-- on the left, the grade icon; unearned trophies show it in grey at 60% opacity;
+- on the left, the grade icon; unearned trophies show it half desaturated at 50% opacity;
 - in the middle, the trophy's name and description (or its game), plus a progress bar for tracked trophies;
 - on the right, the share of players who have it.
 

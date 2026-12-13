@@ -150,13 +150,20 @@ private fun mix(a: Color, b: Color, t: Float) = Color(
 
 private fun tones(base: Color) = Tones(base, mix(base, Color.Black, 0.28f), mix(base, Color.White, 0.62f))
 
-/** Grade colour when earned; otherwise the same tones in neutral grey, drawn at [UNEARNED_ALPHA]. */
+/** Moves [c] [amount] of the way to the grey of the same luminance (Rec. 709 weights, as ColorMatrix.setToSaturation uses). */
+private fun desaturate(c: Color, amount: Float): Color {
+    val grey = 0.2126f * c.red + 0.7152f * c.green + 0.0722f * c.blue
+    return mix(c, Color(grey, grey, grey), amount)
+}
+
+/** The grade's colour; for an unearned trophy, [UNEARNED_DESATURATION] of its saturation is taken away. */
 private fun tones(grade: Grade, earned: Boolean, viz: VizColors): Tones =
-    tones(if (earned) viz.grade(grade) else viz.textSecondary)
+    tones(if (earned) viz.grade(grade) else desaturate(viz.grade(grade), UNEARNED_DESATURATION))
 
-private const val UNEARNED_ALPHA = 0.6f
+private const val UNEARNED_DESATURATION = 0.5f
+private const val UNEARNED_ALPHA = 0.5f
 
-/** The grade's trophy icon: in colour when [earned], grey at 60% opacity otherwise. */
+/** The grade's trophy icon: in full colour when [earned]; otherwise half desaturated at 50% opacity. */
 @Composable
 fun GradeIcon(
     grade: Grade,
@@ -204,7 +211,7 @@ kt.append(')\n')
 open(f'{root}/app/src/main/java/com/trophytracker/app/ui/components/GradeIcon.kt', 'w').write('\n'.join(kt))
 
 # ---- Widget vector drawables (the widget is always dark, so dark-theme grade colours) ----
-DARK = {'platinum': '#9B8CF2', 'gold': '#D28E05', 'silver': '#3FA6CF', 'bronze': '#C46536'}
+DARK = {'platinum': '#9B8CF2', 'gold': '#D28E05', 'silver': '#8B9EB1', 'bronze': '#C46536'}
 def mix(a, b, t):
     pa = [int(a[i:i+2], 16) for i in (1, 3, 5)]
     pb = [int(b[i:i+2], 16) for i in (1, 3, 5)]

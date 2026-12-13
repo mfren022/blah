@@ -1,6 +1,11 @@
 package com.trophytracker.app.ui
 
 import android.app.Application
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -8,10 +13,16 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.trophytracker.app.data.model.Grade
+import com.trophytracker.app.ui.components.GradeIcon
 import com.trophytracker.app.data.DemoData
 import com.trophytracker.app.data.SyncStatus
 import com.trophytracker.app.data.ThemeMode
@@ -114,6 +125,27 @@ class ScreenshotTest {
         stats(StatsRange.DAYS_30, "stats_activity_30days_light", ThemeMode.LIGHT, scrollTo = "Activity")
 
     @Test fun stats_activity_alltime_dark() = stats(StatsRange.ALL, "stats_activity_alltime_dark", scrollTo = "Activity")
+
+    /** Every grade icon, earned then unearned, on the dark and light card colours. */
+    @Test fun grade_icons() {
+        compose.setContent {
+            Column(Modifier.testTag("icons")) {
+                listOf(ThemeMode.DARK, ThemeMode.LIGHT).forEach { mode ->
+                    TrophyTheme(mode) {
+                        Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainer).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            listOf(true, false).forEach { earned ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    Grade.entries.reversed().forEach { GradeIcon(it, size = 56.dp, earned = earned) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithTag("icons").captureRoboImage("screenshots/grade_icons.png")
+    }
 
     @Test fun login_dark() = shot("login_dark") {
         LoginScreen(state = LoginState.Idle, onSignInWithBrowser = {}, onNpsso = {}, onDemo = {}, onCancel = null)
