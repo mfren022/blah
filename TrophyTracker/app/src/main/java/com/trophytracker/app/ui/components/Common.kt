@@ -17,7 +17,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,10 +64,30 @@ fun GameCover(name: String, url: String?, modifier: Modifier = Modifier, size: D
         contentAlignment = Alignment.Center,
     ) {
         Text(initials, color = Color.White.copy(alpha = 0.92f), fontWeight = FontWeight.Bold, fontSize = (size.value * 0.32f).sp)
-        if (!url.isNullOrBlank()) {
-            AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+        val sources = remember(url) { imageSources(url) }
+        var attempt by remember(url) { mutableIntStateOf(0) }
+        sources.getOrNull(attempt)?.let { source ->
+            AsyncImage(
+                model = source,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+                onError = { attempt++ },
+            )
         }
     }
+}
+
+/**
+ * Where to load a PSN image from, in order. PSN still gives some images, avatars especially, as plain
+ * http links, which Android blocks by default. So try the https version first, then the original,
+ * which res/xml/network_security_config.xml allows for PSN's image hosts only.
+ */
+internal fun imageSources(url: String?): List<String> {
+    val trimmed = url?.trim()
+    if (trimmed.isNullOrEmpty()) return emptyList()
+    if (!trimmed.startsWith("http://", ignoreCase = true)) return listOf(trimmed)
+    return listOf("https://" + trimmed.substring("http://".length), trimmed)
 }
 
 /** A single ratio against its whole: filled bar on a lighter track of the same hue. */

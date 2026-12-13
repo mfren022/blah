@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    PSN gives some images, avatars especially, as plain http links. The app tries https first
+    (see imageSources in ui/components/Common.kt) and only falls back to http for these image hosts.
+    Everything else, including all PSN API and sign-in traffic, stays https-only.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">psn-rsc.prod.dl.playstation.net</domain>
+        <domain includeSubdomains="false">static-resource.np.community.playstation.net</domain>
+    </domain-config>
+</network-security-config>
