@@ -67,6 +67,8 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import java.time.LocalDate
+import kotlin.math.abs
 
 /** One row of a chart's table view. */
 data class TableRow(val label: String, val value: String)
@@ -263,6 +265,38 @@ private fun DrawScope.drawTopRoundedBar(left: Float, top: Float, width: Float, h
     drawPath(path, color)
 }
 
+/**
+ * Evenly spaced date ticks across [from]..[to], at most [maxTicks]:
+ * - every 1, 2, 3, 7 or 14 days, starting at [from];
+ * - every 1, 2, 3 or 6 months, on the 1st;
+ * - every 1, 2, 5 or 10 years, on 1 January.
+ * The finest step that fits is used.
+ */
+fun dateTicks(from: LocalDate, to: LocalDate, maxTicks: Int = 5): List<Pair<LocalDate, String>> {
+    if (!to.isAfter(from)) return listOf(from to Format.dayMonth(from))
+    for (days in listOf(1L, 2L, 3L, 7L, 14L)) {
+        val ticks = generateSequence(from) { it.plusDays(days) }.takeWhile { !it.isAfter(to) }.toList()
+        if (ticks.size <= maxTicks) return ticks.map { it to Format.dayMonth(it) }
+    }
+    val spansYears = from.year != to.year
+    for (months in listOf(1, 2, 3, 6)) {
+        var start = from.withDayOfMonth(1)
+        if (start.isBefore(from)) start = start.plusMonths(1)
+        while ((start.monthValue - 1) % months != 0) start = start.plusMonths(1)
+        val ticks = generateSequence(start) { it.plusMonths(months.toLong()) }.takeWhile { !it.isAfter(to) }.toList()
+        if (ticks.size <= maxTicks) return ticks.map { it to if (spansYears) Format.monthShortYear(it) else Format.monthShort(it) }
+    }
+    var years = 1
+    while (true) {
+        var start = from.withDayOfYear(1)
+        if (start.isBefore(from)) start = start.plusYears(1)
+        while (start.year % years != 0) start = start.plusYears(1)
+        val ticks = generateSequence(start) { it.plusYears(years.toLong()) }.takeWhile { !it.isAfter(to) }.toList()
+        if (ticks.size <= maxTicks) return ticks.map { it to it.year.toString() }
+        years = when (years) { 1 -> 2; 2 -> 5; else -> years * 2 }
+    }
+}
+
 /** Single-series line with an area wash, end dot and end label; drag or tap to move the crosshair. */
 @Composable
 fun LineChart(
@@ -272,6 +306,9 @@ fun LineChart(
     modifier: Modifier = Modifier,
     height: Dp = 170.dp,
     hint: String = "Drag across the chart for details",
+    xs: List<Float>? = null,
+    xTicks: List<Pair<Float, String>> = emptyList(),
+    stepped: Boolean = false,
 ) {
     val viz = LocalViz.current
     val measurer = rememberTextMeasurer()
@@ -284,10 +321,16 @@ fun LineChart(
     val minValue = if (zeroBased) 0f else kotlin.math.floor(dataMin / step) * step
     val axisMax = ceil(maxValue / step) * step
 
+    // Where each point sits across the plot, 0..1: by its x value when given (a true time axis), else evenly.
+    val xMin = xs?.minOrNull() ?: 0f
+    val xMax = xs?.maxOrNull() ?: (values.size - 1).toFloat()
+    fun fracOf(x: Float): Float = if (xMax > xMin) (x - xMin) / (xMax - xMin) else 0f
+    fun frac(i: Int): Float = fracOf(xs?.getOrNull(i) ?: i.toFloat())
+
     fun indexAt(x: Float, width: Float, plotLeft: Float, endPad: Float): Int {
         if (values.size <= 1) return 0
-        val stepX = (width - plotLeft - endPad) / (values.size - 1)
-        return ((x - plotLeft) / stepX).roundToInt().coerceIn(0, values.lastIndex)
+        val f = (x - plotLeft) / (width - plotLeft - endPad)
+        return values.indices.minBy { abs(frac(it) - f) }
     }
 
     Column(modifier) {
@@ -316,11 +359,20 @@ fun LineChart(
             val plotHeight = plotBottom - plotTop
             drawYGrid(measurer, viz, axisMax, step, plotLeft, plotTop, plotBottom, minValue)
 
-            val stepX = if (values.size > 1) (size.width - plotLeft - endPad) / (values.size - 1) else 0f
-            fun pt(i: Int) = Offset(plotLeft + stepX * i, plotBottom - plotHeight * (values[i] - minValue) / (axisMax - minValue))
+            val plotWidth = size.width - plotLeft - endPad
+            fun pt(i: Int) = Offset(plotLeft + plotWidth * frac(i), plotBottom - plotHeight * (values[i] - minValue) / (axisMax - minValue))
 
             val line = Path()
-            values.indices.forEach { i -> val p = pt(i); if (i == 0) line.moveTo(p.x, p.y) else line.lineTo(p.x, p.y) }
+            values.indices.forEach { i ->
+                val p = pt(i)
+                if (i == 0) {
+                    line.moveTo(p.x, p.y)
+                } else {
+                    // A stepped line holds the previous value until the next point, then rises.
+                    if (stepped) line.lineTo(p.x, pt(i - 1).y)
+                    line.lineTo(p.x, p.y)
+                }
+            }
             val area = Path().apply {
                 addPath(line)
                 lineTo(pt(values.lastIndex).x, plotBottom)
@@ -331,11 +383,26 @@ fun LineChart(
             drawPath(line, viz.series, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
             drawLine(viz.baseline, Offset(plotLeft, plotBottom), Offset(size.width, plotBottom), strokeWidth = 1.dp.toPx())
 
-            xLabels.forEach { (i, label) ->
-                if (i !in values.indices) return@forEach
-                val layout = measurer.measure(label, AxisStyle.copy(color = viz.textSecondary))
-                val x = (pt(i).x - layout.size.width / 2).coerceIn(0f, size.width - layout.size.width)
-                drawText(layout, topLeft = Offset(x, plotBottom + 4.dp.toPx()))
+            if (xs != null) {
+                // Ticks at even steps of x, each with a short mark on the baseline; a label that would collide is skipped.
+                var lastRight = Float.NEGATIVE_INFINITY
+                xTicks.forEach { (x, label) ->
+                    if (x < xMin || x > xMax) return@forEach
+                    val tx = plotLeft + plotWidth * fracOf(x)
+                    drawLine(viz.baseline, Offset(tx, plotBottom), Offset(tx, plotBottom + 3.dp.toPx()), strokeWidth = 1.dp.toPx())
+                    val layout = measurer.measure(label, AxisStyle.copy(color = viz.textSecondary))
+                    val left = (tx - layout.size.width / 2).coerceIn(0f, size.width - layout.size.width)
+                    if (left < lastRight + 6.dp.toPx()) return@forEach
+                    drawText(layout, topLeft = Offset(left, plotBottom + 4.dp.toPx()))
+                    lastRight = left + layout.size.width
+                }
+            } else {
+                xLabels.forEach { (i, label) ->
+                    if (i !in values.indices) return@forEach
+                    val layout = measurer.measure(label, AxisStyle.copy(color = viz.textSecondary))
+                    val x = (pt(i).x - layout.size.width / 2).coerceIn(0f, size.width - layout.size.width)
+                    drawText(layout, topLeft = Offset(x, plotBottom + 4.dp.toPx()))
+                }
             }
 
             val end = pt(values.lastIndex)

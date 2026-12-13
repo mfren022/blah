@@ -66,6 +66,7 @@ object Format {
 
     fun monthShort(day: LocalDate): String = DateTimeFormatter.ofPattern("MMM", Locale.getDefault()).format(day)
     fun monthYear(day: LocalDate): String = DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault()).format(day)
+    fun monthShortYear(day: LocalDate): String = DateTimeFormatter.ofPattern("MMM ''yy", Locale.getDefault()).format(day)
     fun dayMonth(day: LocalDate): String = DateTimeFormatter.ofPattern("d MMM", Locale.getDefault()).format(day)
 
     fun trophies(n: Int): String = if (n == 1) "1 trophy" else "${int(n)} trophies"

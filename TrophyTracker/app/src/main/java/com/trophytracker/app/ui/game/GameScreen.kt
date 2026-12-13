@@ -63,6 +63,7 @@ import com.trophytracker.app.ui.components.GradeCountsRow
 import com.trophytracker.app.ui.components.HBar
 import com.trophytracker.app.ui.components.HBarList
 import com.trophytracker.app.ui.components.LineChart
+import com.trophytracker.app.ui.components.dateTicks
 import com.trophytracker.app.ui.components.Pill
 import com.trophytracker.app.ui.components.ProgressRing
 import com.trophytracker.app.ui.components.SectionHeader
@@ -290,20 +291,19 @@ private fun Tiles(game: GameTitle, insights: GameInsights, playMinutes: Long?, s
 
 @Composable
 private fun PaceCard(insights: GameInsights) {
-    val values = insights.pace.map { it.second.toFloat() }
-    val labels = buildMap {
-        put(0, Format.dayMonth(insights.pace.first().first))
-        if (insights.pace.size > 2) put(insights.pace.lastIndex, Format.dayMonth(insights.pace.last().first))
-    }
+    val pace = insights.pace
     ChartCard(
         "Your progress",
-        subtitle = "Running total of trophies earned, one point per day you earned any",
-        table = insights.pace.map { (day, total) -> TableRow(Format.date(day), Format.int(total)) },
+        subtitle = "Running total of trophies earned, by date",
+        table = pace.map { (day, total) -> TableRow(Format.date(day), Format.int(total)) },
     ) {
         LineChart(
-            values = values,
-            xLabels = labels,
-            readouts = insights.pace.map { (day, total) -> "${Format.date(day)}: ${Format.trophies(total)} in total" },
+            values = pace.map { it.second.toFloat() },
+            xLabels = emptyMap(),
+            readouts = pace.map { (day, total) -> "${Format.date(day)}: ${Format.trophies(total)} in total" },
+            xs = pace.map { it.first.toEpochDay().toFloat() },
+            xTicks = dateTicks(pace.first().first, pace.last().first).map { (day, label) -> day.toEpochDay().toFloat() to label },
+            stepped = true,
         )
     }
 }
